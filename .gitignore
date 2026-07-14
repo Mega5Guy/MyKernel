@@ -2,3 +2,6 @@
 *.o
 *.img
 *.elf
+.cache
+compile_commands.json
+build/*

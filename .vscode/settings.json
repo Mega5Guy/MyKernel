@@ -1,0 +1,10 @@
+{
+  "C_Cpp.debugShortcut": true,
+  "C_Cpp.intelliSenseEngine": "default",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
+  "C_Cpp.default.cStandard": "gnu11",
+  "clangd.enable": false,
+  "clangd.arguments": [
+    "--compile-commands-dir=${workspaceFolder}"
+  ]
+}
