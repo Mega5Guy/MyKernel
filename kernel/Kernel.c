@@ -20,6 +20,16 @@ struct IDTR {
 struct IDTEntry idt[256];
 struct IDTR idtr;
 
+void IDT_setup();
+void idt_set_gate(int num, u32 handler, u16 selector, u8 flags);
+void clearBss();
+
+void kinit(){
+    clearBss();
+    IDT_setup();
+};
+
+
 void idt_set_gate(int num, u32 handler,
     u16 selector, u8 flags) {
     idt[num].offset_low = handler & 0xFFFF;
@@ -30,7 +40,7 @@ void idt_set_gate(int num, u32 handler,
 }
 
 void IDT_setup(){
-        extern void isr0();
+    extern void isr0();
     extern void idt_load(struct IDTR*);
 
 
@@ -42,8 +52,8 @@ void IDT_setup(){
 
     idt_load(&idtr);
 
-
-    //Test IDT
+    /*
+    //Test IDT to check for divide by zero
     asm volatile (
     "xor %%edx, %%edx\n"
     "mov $1, %%eax\n"
@@ -52,20 +62,11 @@ void IDT_setup(){
     :
     : "eax", "edx"
     );
+    */
 }
 
 void clearBss(){
     for (char *p = __bss_start; p < __bss_end; p++)
         *p = 0;
 };
-
-
-
-
-void kinit(){
-    IDT_setup();
-    clearBss();
-};
-
-
 
