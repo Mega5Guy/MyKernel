@@ -1,5 +1,5 @@
 //Kernel.c
-#include "types.h"
+#include "helper.h"
 
 extern char __bss_start[];
 extern char __bss_end[];
@@ -27,6 +27,11 @@ void clearBss();
 void kinit(){
     clearBss();
     IDT_setup();
+    serial_init();
+    serial_print("Hello From the Kernel!\n");
+    
+    serial_print("Kernel end\n");
+    for (;;);
 };
 
 

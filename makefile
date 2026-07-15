@@ -1,5 +1,6 @@
 ASM     = nasm
 LD      = ld
+SECTOR_SIZE = 512
 
 CFLAGS  = -m32 \
           -ffreestanding \
@@ -17,8 +18,10 @@ all: OS.img
 build:
 	mkdir -p build
 
-build/boot.bin: bootsector.asm | build
-	$(ASM) -f bin $< -o $@ -Wall
+build/boot.bin: bootsector.asm build/kernel.bin | build
+	kernel_size=$$(stat -c%s build/kernel.bin); \
+	kernel_sectors=$$((($$kernel_size + $(SECTOR_SIZE) - 1) / $(SECTOR_SIZE))); \
+	$(ASM) -f bin $< -o $@ -Wall -DKERNEL_SECTORS=$$kernel_sectors
 
 build/entry.o: kernel/entry.asm | build
 	$(ASM) -f elf32 $< -o $@
@@ -26,6 +29,10 @@ build/entry.o: kernel/entry.asm | build
 build/interrupt-handler.o: kernel/interrupt-handler.asm | build
 	$(ASM) -f elf32 $< -o $@
 
+build/helper.o: kernel/helper.c | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+#Actual kernel
 build/K.o: kernel/Kernel.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -33,18 +40,25 @@ build/K.elf: \
 	build/entry.o \
 	build/K.o \
 	build/interrupt-handler.o \
+	build/helper.o \
 	linker.ld
-	$(LD) $(LDFLAGS) build/entry.o build/K.o build/interrupt-handler.o -o $@
+	$(LD) $(LDFLAGS) build/entry.o \
+	build/K.o \
+	build/interrupt-handler.o \
+	build/helper.o \
+	-o $@
 
 build/kernel.bin: build/K.elf
 	objcopy -O binary $< $@
 
 OS.img: build/boot.bin build/kernel.bin
-	cat $^ > $@
-	truncate -s 1024 $@
+	kernel_size=$$(stat -c%s build/kernel.bin); \
+	kernel_sectors=$$((($$kernel_size + $(SECTOR_SIZE) - 1) / $(SECTOR_SIZE))); \
+	cat $^ > $@; \
+	truncate -s $$(((1 + $$kernel_sectors) * $(SECTOR_SIZE))) $@
 
 run: OS.img
-	qemu-system-x86_64 -drive file=$<,format=raw
+	qemu-system-x86_64 -drive file=$<,format=raw -serial stdio
 
 clean:
 	rm -rf build OS.img

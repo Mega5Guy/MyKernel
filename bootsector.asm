@@ -2,8 +2,11 @@ bits 16 ; set bitness to 16(16 bit real mode)
 org 0x7C00 ;Loads boot section to mem addr, org says pretend this code starts at 0x7C00 when calculating addrs
 ; does not generate anything, just info for assembler
 
+; Change how many sectors there are according to how large the kernel is
 KERNEL_OFFSET equ 0x1000
-KERNEL_SECTORS equ 1
+%ifndef KERNEL_SECTORS 
+%define KERNEL_SECTORS 1
+%endif
 
 xor ax, ax
 mov ds, ax
