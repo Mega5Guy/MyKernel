@@ -1,5 +1,6 @@
 //Kernel.c
-#include "helper.h"
+#include "drivers/serial.h"
+#include "types.h"
 
 extern char __bss_start[];
 extern char __bss_end[];
@@ -30,8 +31,8 @@ void kinit(){
     serial_init();
     serial_print("Hello From the Kernel!\n");
     
-    serial_print("Kernel end\n");
     for (;;);
+    serial_print("Kernel end\nIf you see this, then the for loop is not doing it's job\nYour cpu may start running random instructions");
 };
 
 

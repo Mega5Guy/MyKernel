@@ -29,7 +29,7 @@ build/entry.o: kernel/entry.asm | build
 build/interrupt-handler.o: kernel/interrupt-handler.asm | build
 	$(ASM) -f elf32 $< -o $@
 
-build/helper.o: kernel/helper.c | build
+build/serial.o: kernel/drivers/serial.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 #Actual kernel
@@ -40,12 +40,12 @@ build/K.elf: \
 	build/entry.o \
 	build/K.o \
 	build/interrupt-handler.o \
-	build/helper.o \
+	build/serial.o \
 	linker.ld
 	$(LD) $(LDFLAGS) build/entry.o \
 	build/K.o \
 	build/interrupt-handler.o \
-	build/helper.o \
+	build/serial.o \
 	-o $@
 
 build/kernel.bin: build/K.elf
