@@ -38,19 +38,8 @@ mov si, helloworld
 .print_helloworld_done:
 
 call load_kernel
+call enter_protected_mode
 
-
-;Get into 32-bit protected mode
-
-cli
-
-lgdt [gdt_descriptor]
-
-mov eax, cr0
-or eax, 1 ;Set Protection Enable(PE) bit
-mov cr0, eax
-
-jmp dword 0x08:protected_mode ;CPU may continue interpreting instructions as real-mode code without this
 
 helloworld db "ello World!", 0
 BOOT_DRIVE db 0
@@ -73,23 +62,8 @@ disk_error:
     int 0x10
     jmp $
 
-;GDT
-gdt_start:
-dq 0x0000000000000000 ;Null descriptor
 
-dq 0x00CF9A000000FFFF ;Code
-
-dq 0x00CF92000000FFFF ; Data
-
-gdt_end:
-
-gdt_descriptor:
-    dw gdt_end - gdt_start - 1
-    dd gdt_start
-
-
-
-
+%include "boot/protected-mode.asm"
 
 [BITS 32]
 
@@ -110,7 +84,7 @@ jmp 0x08:0x1000
 
 ;I think I'm getting over excited lol
 
-;Without this, the CPU would continue executing whatever bytes come after your code. like while(1){}
+;Without this, the CPU would continue executing whatever bytes come after the code. like while(1){}
 hang:
     cli
     hlt
