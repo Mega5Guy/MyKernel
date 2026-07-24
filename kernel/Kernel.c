@@ -27,8 +27,11 @@ void clearBss();
 
 void kinit(){
     clearBss();
-    IDT_setup();
     serial_init();
+    serial_print("Kernel Init\n");
+
+    serial_print("IDT setup\n");
+    IDT_setup();
     serial_print("Hello From the Kernel!\n");
     
     for (;;);

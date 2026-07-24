@@ -18,7 +18,7 @@ all: OS.img
 build:
 	mkdir -p build
 
-build/boot.bin: bootsector.asm build/kernel.bin | build
+build/boot.bin: boot/bootsector.asm boot/protected-mode.asm build/kernel.bin | build
 	kernel_size=$$(stat -c%s build/kernel.bin); \
 	kernel_sectors=$$((($$kernel_size + $(SECTOR_SIZE) - 1) / $(SECTOR_SIZE))); \
 	$(ASM) -f bin $< -o $@ -Wall -DKERNEL_SECTORS=$$kernel_sectors
