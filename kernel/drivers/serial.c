@@ -1,16 +1,7 @@
 #define COM1 0x3F8
 
-#include "../types.h"
+#include "io.h"
 
-static inline void outb(u16 port, u8 value){
-    asm volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
-};
-
-static inline u8 inb(u16 port){
-    u8 ret;
-    asm volatile ("inb %1, %0" : "=a"(ret) : "Nd"(port));
-    return ret;
-}
 void serial_init(void){
     outb(COM1 + 1, 0x00); // Disable interrupts
     outb(COM1 + 3, 0x80); // Enable DLAB
@@ -35,6 +26,3 @@ void serial_print(const char *str){
         serial_write(*str++);
     }
 };
-
-void vga_pixel_arr_write(){
-}

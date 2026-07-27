@@ -3,8 +3,9 @@ This is my little kernel test, expect there to be bad code everywhere, this isn'
 
 Languages used:
 * x86
-* Rust
 * C
+* Zig
+* Rust
 
 Please note that there won't be many drivers, just legacy ones that are simple enough, writing an ATA driver would be pretty fun, making my 57th ethernet driver is miserable. So expect there just to be legacy generic drivers
 

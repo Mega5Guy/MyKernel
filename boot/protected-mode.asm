@@ -11,11 +11,11 @@ mov cr0, eax
 jmp dword 0x08:protected_mode
 
 gdt_start:
-dq 0x0000000000000000 ;Null descriptor
+    dq 0x0000000000000000 ;Null descriptor
 
-dq 0x00CF9A000000FFFF ;Code
+    dq 0x00CF9A000000FFFF ;Code
 
-dq 0x00CF92000000FFFF ; Data
+    dq 0x00CF92000000FFFF ; Data
 
 gdt_end:
 
