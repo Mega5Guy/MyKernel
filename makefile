@@ -1,75 +1,85 @@
-ASM     = nasm
-LD      = ld
-SECTOR_SIZE = 512
+ASM := nasm
+CC  ?= cc
+LD  := ld
 
-CFLAGS  = -m32 \
+BUILD_DIR   := build
+KERNEL_DIR  := kernel
+BOOT_DIR    := boot
+IMAGE       := OS.img
+SECTOR_SIZE := 512
+
+CFLAGS := -m32 \
           -ffreestanding \
           -fno-pic \
           -fno-pie \
           -fno-stack-protector \
-          -std=gnu11
+          -std=gnu11 \
+          -Wall \
+          -Wextra \
+          -MMD \
+          -MP
 
-LDFLAGS = -m elf_i386 -T linker.ld
+CPPFLAGS := -I$(KERNEL_DIR)
+LDFLAGS  := -m elf_i386 -T linker.ld
 
-CINCLUDES = -Ikernel
+C_SRCS := $(wildcard $(KERNEL_DIR)/*.c $(KERNEL_DIR)/drivers/*.c)
+C_OBJS := $(patsubst $(KERNEL_DIR)/%.c,$(BUILD_DIR)/%.o,$(C_SRCS))
 
-.PHONY: all run clean
+ENTRY_OBJ := $(BUILD_DIR)/entry.o
+ISR_OBJS  := $(BUILD_DIR)/interrupt-handler.o
 
-all: OS.img
+KERNEL_OBJS := $(ENTRY_OBJ) \
+               $(C_OBJS) \
+               $(ISR_OBJS)
 
-build:
-	mkdir -p build
+KERNEL_ELF := $(BUILD_DIR)/kernel.elf
+KERNEL_BIN := $(BUILD_DIR)/kernel.bin
+BOOT_BIN   := $(BUILD_DIR)/boot.bin
+DEPS       := $(C_OBJS:.o=.d)
 
-#Assembly
-build/boot.bin: boot/bootsector.asm boot/protected-mode.asm build/kernel.bin | build
-	kernel_size=$$(stat -c%s build/kernel.bin); \
+.PHONY: all help run clean
+.DELETE_ON_ERROR:
+
+all: $(IMAGE)
+
+help:
+	@printf 'Targets:\n'
+	@printf '  make            Build $(IMAGE)\n'
+	@printf '  make run        Boot $(IMAGE) in QEMU\n'
+	@printf '  make clean      Remove build outputs\n'
+
+$(BUILD_DIR):
+	mkdir -p $@
+
+$(BUILD_DIR)/%.o: $(KERNEL_DIR)/%.c | $(BUILD_DIR)
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.o: $(KERNEL_DIR)/%.asm | $(BUILD_DIR)
+	mkdir -p $(@D)
+	$(ASM) -f elf32 $< -o $@
+
+$(KERNEL_ELF): $(KERNEL_OBJS) linker.ld | $(BUILD_DIR)
+	$(LD) $(LDFLAGS) $(KERNEL_OBJS) -o $@
+
+$(KERNEL_BIN): $(KERNEL_ELF)
+	objcopy -O binary $< $@
+
+$(BOOT_BIN): $(BOOT_DIR)/bootsector.asm $(BOOT_DIR)/protected-mode.asm $(KERNEL_BIN) | $(BUILD_DIR)
+	kernel_size=$$(stat -c%s $(KERNEL_BIN)); \
 	kernel_sectors=$$((($$kernel_size + $(SECTOR_SIZE) - 1) / $(SECTOR_SIZE))); \
 	$(ASM) -f bin $< -o $@ -Wall -DKERNEL_SECTORS=$$kernel_sectors
 
-build/entry.o: kernel/entry.asm | build
-	$(ASM) -f elf32 $< -o $@
-
-build/interrupt-handler.o: kernel/interrupt-handler.asm | build
-	$(ASM) -f elf32 $< -o $@
-
-build/io.o: kernel/io.c | build
-	$(CC) $(CFLAGS) $(CINCLUDES) -c $< -o $@
-
-#Drivers
-build/serial.o: kernel/drivers/serial.c build/io.o | build
-	$(CC) $(CFLAGS) $(CINCLUDES) -c $< -o $@
-
-
-
-#Actual kernel
-build/K.o: kernel/Kernel.c | build
-	$(CC) $(CFLAGS) $(CINCLUDES) -c $< -o $@
-
-build/K.elf: \
-	build/entry.o \
-	build/K.o \
-	build/io.o \
-	build/interrupt-handler.o \
-	build/serial.o \
-	linker.ld
-	$(LD) $(LDFLAGS) build/entry.o \
-	build/K.o \
-	build/io.o \
-	build/interrupt-handler.o \
-	build/serial.o \
-	-o $@
-
-build/kernel.bin: build/K.elf
-	objcopy -O binary $< $@
-
-OS.img: build/boot.bin build/kernel.bin
-	kernel_size=$$(stat -c%s build/kernel.bin); \
+$(IMAGE): $(BOOT_BIN) $(KERNEL_BIN)
+	kernel_size=$$(stat -c%s $(KERNEL_BIN)); \
 	kernel_sectors=$$((($$kernel_size + $(SECTOR_SIZE) - 1) / $(SECTOR_SIZE))); \
-	cat $^ > $@; \
+	cat $(BOOT_BIN) $(KERNEL_BIN) > $@; \
 	truncate -s $$(((1 + $$kernel_sectors) * $(SECTOR_SIZE))) $@
 
-run: OS.img
+run: $(IMAGE)
 	qemu-system-x86_64 -drive file=$<,format=raw -serial stdio
 
 clean:
-	rm -rf build OS.img
+	rm -rf $(BUILD_DIR) $(IMAGE)
+
+-include $(DEPS)
